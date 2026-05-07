@@ -517,12 +517,16 @@ function fitBodyToCanvas() {
   if (!_bodyLayer || !_bodyLayer.el.naturalWidth) return;
   const cw = canvasEl.clientWidth;
   const ch = canvasEl.clientHeight;
-  const iw = _bodyLayer.el.naturalWidth;
-  const ih = _bodyLayer.el.naturalHeight;
-  // Small default size — leaves canvas room around the body for clothes.
-  // User can scale up with the right-sidebar slider.
-  const fit = Math.min(cw / iw, ch / ih) * 0.50;
-  _bodyLayer.scale = fit;
+  // The silhouette mannequin uses a fixed quiet default scale (0.2) so it
+  // reads as a placeholder, not a dominant subject.  Uploaded body images
+  // get a fit-based size so a wide-aspect photo doesn't overflow.
+  if (_bodyLayer.url === SILHOUETTE_URL) {
+    _bodyLayer.scale = 0.2;
+  } else {
+    const iw = _bodyLayer.el.naturalWidth;
+    const ih = _bodyLayer.el.naturalHeight;
+    _bodyLayer.scale = Math.min(cw / iw, ch / ih) * 0.50;
+  }
   _bodyLayer.x = cw / 2;
   _bodyLayer.y = ch / 2;
   applyTransform(_bodyLayer);
@@ -553,6 +557,31 @@ function applyCanvasTransform() {
   canvasContent.style.transform =
     `translate(${_canvasPan.x}px, ${_canvasPan.y}px) scale(${_canvasZoom})`;
   if (zoomPctEl) zoomPctEl.textContent = `${Math.round(_canvasZoom * 100)}%`;
+  refreshStatusBar();
+}
+
+// Photoshop-style status bar at the bottom of the stage.  Shows zoom %,
+// layer count, currently-selected layer name, outfit cost (set by
+// refreshOutfitCost), and a "? shortcuts" affordance.
+function refreshStatusBar() {
+  const zEl = $('status-zoom');
+  const lEl = $('status-layers');
+  const sEl = $('status-selected');
+  if (zEl) zEl.textContent = `${Math.round(_canvasZoom * 100)}%`;
+  if (lEl) lEl.textContent = `${_layers.length} layer${_layers.length === 1 ? '' : 's'}`;
+  if (sEl) {
+    const sel = (typeof _selectedId !== 'undefined') ? findLayer(_selectedId) : null;
+    if (sel && !sel.isBody) {
+      sEl.textContent = sel.name || 'item';
+      sEl.classList.add('has-selection');
+    } else if (sel && sel.isBody) {
+      sEl.textContent = 'body';
+      sEl.classList.add('has-selection');
+    } else {
+      sEl.textContent = '—';
+      sEl.classList.remove('has-selection');
+    }
+  }
 }
 applyCanvasTransform();
 
@@ -1450,9 +1479,12 @@ async function runStyleMe(mode) {
   // AI settings: model + N + pose.  Style Me modal controls override the
   // settings defaults when present (e.g. user bumps to 4 candidates just
   // for this run).
+  // Resolve effective ids — custom override beats dropdown selection
+  const imgM = effectiveImageModel();
+  const visM = effectiveVisionModel();
+  if (imgM) payload.image_model  = imgM;
+  if (visM) payload.vision_model = visM;
   const ai = getAiSettings();
-  if (ai.image_model)  payload.image_model  = ai.image_model;
-  if (ai.vision_model) payload.vision_model = ai.vision_model;
   const nFromModal   = parseInt(styleMeNSelect?.value, 10) || ai.n_candidates || 1;
   const poseFromModal = (styleMePoseSelect?.value || '').trim() || ai.pose || '';
   if (nFromModal)    payload.n_candidates = nFromModal;
@@ -1945,6 +1977,33 @@ reviewSaveBtn?.addEventListener('click', async () => {
 
 
 // ╔══════════════════════════════════════════════════════════╗
+// ║  Left icon rail (Canva-style category switcher)          ║
+// ╚══════════════════════════════════════════════════════════╝
+// Each [data-rail] button on the rail maps to a [data-panel] section in
+// the sidebar.  Clicking a rail item shows ONLY that panel and marks the
+// rail item as active.  Last selection persisted to localStorage so the
+// user re-opens to the same workspace.
+const RAIL_STORE = 'cw_rail_active';
+function setActiveRail(name) {
+  if (!name) return;
+  document.querySelectorAll('[data-rail]').forEach(b =>
+    b.classList.toggle('is-active', b.dataset.rail === name));
+  document.querySelectorAll('[data-panel]').forEach(p =>
+    p.classList.toggle('is-visible', p.dataset.panel === name));
+  localStorage.setItem(RAIL_STORE, name);
+}
+document.querySelectorAll('[data-rail]').forEach(btn => {
+  btn.addEventListener('click', () => setActiveRail(btn.dataset.rail));
+});
+// Initial: restore persisted, default to 'wardrobe'
+setActiveRail(localStorage.getItem(RAIL_STORE) || 'wardrobe');
+
+// Auto-switch helpers — when the user does something body-related (clicks
+// the AI Edit body button, etc.) we want them to see the bodies panel.
+function switchToRail(name) { setActiveRail(name); }
+
+
+// ╔══════════════════════════════════════════════════════════╗
 // ║  Resizable + collapsible side panels                     ║
 // ╚══════════════════════════════════════════════════════════╝
 // Drag the gutters to resize, click the chevrons to collapse.  All state
@@ -1972,20 +2031,19 @@ function applyPanelLayout(layout) {
   const R = Math.max(PANEL_MIN, Math.min(PANEL_MAX, layout.right ?? 240));
   appEl.classList.toggle('collapsed-left',  !!layout.collapsedLeft);
   appEl.classList.toggle('collapsed-right', !!layout.collapsedRight);
-  // Inline grid template wins over the .collapsed-* class rules
-  if (!layout.collapsedLeft && !layout.collapsedRight) {
-    appEl.style.gridTemplateColumns = `${L}px 6px 1fr 6px ${R}px`;
-  } else if (layout.collapsedLeft && !layout.collapsedRight) {
-    appEl.style.gridTemplateColumns = `0 6px 1fr 6px ${R}px`;
-  } else if (!layout.collapsedLeft && layout.collapsedRight) {
-    appEl.style.gridTemplateColumns = `${L}px 6px 1fr 6px 0`;
-  } else {
-    appEl.style.gridTemplateColumns = `0 6px 1fr 6px 0`;
-  }
-  // Keep the floating chevron tabs anchored to the panel edge
+  // Inline grid template — first column is the fixed-width icon rail (56px),
+  // then sidebar / gutter / stage / gutter / rightbar.  The rail is not
+  // user-collapsible by design; it's the primary nav surface.
+  const RAIL = '56px';
+  const lCol = layout.collapsedLeft  ? '0'   : `${L}px`;
+  const rCol = layout.collapsedRight ? '0'   : `${R}px`;
+  appEl.style.gridTemplateColumns = `${RAIL} ${lCol} 6px 1fr 6px ${rCol}`;
+  // Keep the floating chevron tabs anchored to the panel edge.  Account
+  // for the 56px rail to the left of the sidebar.
+  const RAIL_W = 56;
   const collapseLeft  = $('collapse-left');
   const collapseRight = $('collapse-right');
-  if (collapseLeft)  collapseLeft.style.left  = (layout.collapsedLeft  ? 6 : L + 6) + 'px';
+  if (collapseLeft)  collapseLeft.style.left  = (layout.collapsedLeft  ? RAIL_W + 6 : RAIL_W + L + 6) + 'px';
   if (collapseRight) collapseRight.style.right = (layout.collapsedRight ? 6 : R + 6) + 'px';
 }
 
@@ -2046,12 +2104,27 @@ function getAiSettings() {
   try {
     const o = JSON.parse(localStorage.getItem(AI_SETTINGS_STORE) || '{}');
     return {
-      image_model:  o.image_model  || '',
-      vision_model: o.vision_model || '',
-      n_candidates: parseInt(o.n_candidates, 10) || 1,
-      pose:         o.pose         || '',
+      image_model:         o.image_model         || '',
+      vision_model:        o.vision_model        || '',
+      image_model_custom:  (o.image_model_custom  || '').trim(),
+      vision_model_custom: (o.vision_model_custom || '').trim(),
+      n_candidates:        parseInt(o.n_candidates, 10) || 1,
+      pose:                o.pose                || '',
     };
-  } catch { return { image_model: '', vision_model: '', n_candidates: 1, pose: '' }; }
+  } catch {
+    return { image_model: '', vision_model: '', image_model_custom: '',
+             vision_model_custom: '', n_candidates: 1, pose: '' };
+  }
+}
+// Resolve the effective model id to send to the backend — custom overrides
+// the dropdown; if both are empty, the backend uses its registry default.
+function effectiveImageModel() {
+  const ai = getAiSettings();
+  return ai.image_model_custom || ai.image_model || '';
+}
+function effectiveVisionModel() {
+  const ai = getAiSettings();
+  return ai.vision_model_custom || ai.vision_model || '';
 }
 function setAiSettings(patch) {
   const cur = getAiSettings();
@@ -2081,11 +2154,15 @@ function modelPrice(list, id, fallback) {
 }
 
 // Compute estimated cost using the current AI settings + a layer count.
+// Custom (free-text) model ids fall back to the upper-bound flat price so
+// we never under-promise — the user knows it's a "rough" estimate.
 function estimateCostLocal(itemCount, withImage = true, n = null) {
   const ai      = getAiSettings();
   const reg     = _modelsCache || { image_models: [], vision_models: [] };
-  const imgUnit = modelPrice(reg.image_models,  ai.image_model,  COST_IMAGE_GENERATION);
-  const visUnit = modelPrice(reg.vision_models, ai.vision_model, COST_VISION_PER_ITEM);
+  const imgId   = ai.image_model_custom  || ai.image_model;
+  const visId   = ai.vision_model_custom || ai.vision_model;
+  const imgUnit = modelPrice(reg.image_models,  imgId, COST_IMAGE_GENERATION);
+  const visUnit = modelPrice(reg.vision_models, visId, COST_VISION_PER_ITEM);
   const N       = Math.max(1, n ?? ai.n_candidates ?? 1);
   const vision  = itemCount * visUnit;
   const image   = withImage ? imgUnit * N : 0;
@@ -2094,15 +2171,19 @@ function estimateCostLocal(itemCount, withImage = true, n = null) {
     image_usd:  +image.toFixed(4),
     total_usd:  +(vision + image).toFixed(4),
     n: N, image_unit: imgUnit, vision_unit: visUnit,
+    is_custom_image: !!ai.image_model_custom,
+    is_custom_vision: !!ai.vision_model_custom,
   };
 }
 
 // Settings modal — populate the model selects + bind change handlers
-const settingImageSel  = $('setting-image-model');
-const settingVisionSel = $('setting-vision-model');
-const settingNSel      = $('setting-n-candidates');
-const settingPoseSel   = $('setting-pose');
-const settingCostLine  = $('setting-model-cost');
+const settingImageSel       = $('setting-image-model');
+const settingVisionSel      = $('setting-vision-model');
+const settingImageCustom    = $('setting-image-model-custom');
+const settingVisionCustom   = $('setting-vision-model-custom');
+const settingNSel           = $('setting-n-candidates');
+const settingPoseSel        = $('setting-pose');
+const settingCostLine       = $('setting-model-cost');
 
 async function populateModelDropdowns() {
   const reg = await loadModelsRegistry();
@@ -2117,6 +2198,8 @@ async function populateModelDropdowns() {
   }
   fill(settingImageSel,  reg.image_models,  reg.default_image_model,  ai.image_model);
   fill(settingVisionSel, reg.vision_models, reg.default_vision_model, ai.vision_model);
+  if (settingImageCustom)  settingImageCustom.value  = ai.image_model_custom  || '';
+  if (settingVisionCustom) settingVisionCustom.value = ai.vision_model_custom || '';
   if (settingNSel)    settingNSel.value    = String(ai.n_candidates || 1);
   if (settingPoseSel) settingPoseSel.value = ai.pose || '';
   refreshSettingsCostLine();
@@ -2125,16 +2208,19 @@ async function populateModelDropdowns() {
 function refreshSettingsCostLine() {
   if (!settingCostLine) return;
   const c = estimateCostLocal(2, true);
+  const tag = (c.is_custom_image || c.is_custom_vision) ? ' <em>(custom — flat estimate)</em>' : '';
   settingCostLine.innerHTML =
-    `Estimated for a 2-item Style Me: <strong>$${c.total_usd.toFixed(3)}</strong> ` +
-    `· image ${c.n}× $${c.image_unit.toFixed(3)} = $${c.image_usd.toFixed(3)} ` +
-    `· vision $${c.vision_usd.toFixed(3)}`;
+    `Estimated for a 2-item Style Me: <strong>$${c.total_usd.toFixed(3)}</strong>${tag}` +
+    ` · image ${c.n}× $${c.image_unit.toFixed(3)} = $${c.image_usd.toFixed(3)}` +
+    ` · vision $${c.vision_usd.toFixed(3)}`;
 }
 
-settingImageSel?.addEventListener('change', () => setAiSettings({ image_model:  settingImageSel.value }));
-settingVisionSel?.addEventListener('change', () => setAiSettings({ vision_model: settingVisionSel.value }));
-settingNSel?.addEventListener('change',     () => setAiSettings({ n_candidates: parseInt(settingNSel.value, 10) || 1 }));
-settingPoseSel?.addEventListener('change',  () => setAiSettings({ pose: settingPoseSel.value }));
+settingImageSel    ?.addEventListener('change', () => setAiSettings({ image_model:  settingImageSel.value }));
+settingVisionSel   ?.addEventListener('change', () => setAiSettings({ vision_model: settingVisionSel.value }));
+settingImageCustom ?.addEventListener('input',  () => setAiSettings({ image_model_custom:  settingImageCustom.value }));
+settingVisionCustom?.addEventListener('input',  () => setAiSettings({ vision_model_custom: settingVisionCustom.value }));
+settingNSel        ?.addEventListener('change', () => setAiSettings({ n_candidates: parseInt(settingNSel.value, 10) || 1 }));
+settingPoseSel     ?.addEventListener('change', () => setAiSettings({ pose: settingPoseSel.value }));
 
 // Hook the existing openSettings to also populate model dropdowns
 const _openSettingsOriginal = openSettings;
@@ -2221,7 +2307,7 @@ styleMeRefineGoBtn?.addEventListener('click', async () => {
       body:    JSON.stringify({
         source_url: url,
         prompt,
-        image_model: ai.image_model || undefined,
+        image_model: effectiveImageModel() || undefined,
         n_candidates: N,
       }),
     });
@@ -2420,11 +2506,11 @@ function refreshOutfitCost() {
 // installed near the layers panel — easier: poll on canvas mutations
 // via a tiny observer.  Cheap and reliable.
 const _origAddLayerForCost     = addLayer;
-addLayer = function (...a) { _origAddLayerForCost(...a); refreshOutfitCost(); };
+addLayer = function (...a) { _origAddLayerForCost(...a); refreshOutfitCost(); refreshStatusBar(); };
 const _origDeleteSelectedCost  = deleteSelected;
-deleteSelected = function () { _origDeleteSelectedCost(); refreshOutfitCost(); };
+deleteSelected = function () { _origDeleteSelectedCost(); refreshOutfitCost(); refreshStatusBar(); };
 const _origRestoreStateCost    = restoreState;
-restoreState = function (s) { _origRestoreStateCost(s); refreshOutfitCost(); };
+restoreState = function (s) { _origRestoreStateCost(s); refreshOutfitCost(); refreshStatusBar(); };
 
 // ╔══════════════════════════════════════════════════════════╗
 // ║  Compare Looks side-by-side                              ║
@@ -2522,6 +2608,18 @@ _filteredClothes = function () {
            _rgbDist(bh || [128,128,128], target);
   });
 };
+
+// ╔══════════════════════════════════════════════════════════╗
+// ║  Status-bar click handlers (zoom reset, shortcuts)       ║
+// ╚══════════════════════════════════════════════════════════╝
+$('status-zoom')?.addEventListener('click', resetCanvasView);
+$('status-help')?.addEventListener('click', () => toggleShortcuts());
+// Initial render so the bar isn't blank before any interaction
+refreshStatusBar();
+
+// Also refresh outfit cost on first render so it appears once the
+// wardrobe + layers exist (refreshOutfitCost reads _clothesAll cache).
+setTimeout(refreshOutfitCost, 100);
 
 // ── Helpers ────────────────────────────────────────────────────────────
 function fileToDataUri(file) {
@@ -2760,6 +2858,7 @@ const _originalSelectLayer = selectLayer;
 selectLayer = function (id) {
   _originalSelectLayer(id);
   renderLayersPanel();
+  refreshStatusBar();
 };
 const _originalAddLayer = addLayer;
 addLayer = function (url, name, dropX, dropY, opts = {}) {

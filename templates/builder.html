@@ -10,17 +10,30 @@
 
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark">SB</span>
-    <span class="brand-name">Style Builder</span>
+    <span class="brand-mark" title="Styleish">SB</span>
   </div>
-  <p class="brand-tag">Drag clothes onto your body image to see how the colours come together.</p>
   <div class="topbar-actions">
-    <button id="btn-surprise"     class="btn-ghost" title="Pick a harmonious top + bottom from your wardrobe">Surprise Me 🎲</button>
-    <button id="btn-clear-canvas" class="btn-ghost" title="Remove all layers from the canvas">Clear</button>
-    <button id="btn-style-me"    class="btn-accent" title="Send body + clothing layers to Nano Banana 2 for an AI try-on">Style Me ✨</button>
-    <button id="btn-save-look"   class="btn-primary" data-kbd="⌘S" title="Save Look (Ctrl+S)">Save Look</button>
-    <button id="btn-help"         class="btn-icon" title="Keyboard shortcuts (?)" aria-label="Shortcuts">?</button>
-    <button id="btn-settings"     class="btn-icon" title="Settings (measurements, shortcuts)" aria-label="Settings">⚙</button>
+    <!-- Secondary actions: low-cost, undoable -->
+    <div class="topbar-group">
+      <button id="btn-surprise"     class="btn-ghost" title="Pick a harmonious top + bottom from your wardrobe">Surprise</button>
+      <button id="btn-clear-canvas" class="btn-ghost" title="Remove all layers from the canvas">Clear</button>
+    </div>
+
+    <span class="topbar-divider"></span>
+
+    <!-- Primary actions: cost real money / commit something -->
+    <div class="topbar-group">
+      <button id="btn-style-me"    class="btn-accent" title="Send body + clothing layers to Nano Banana 2 for an AI try-on">Style Me ✨</button>
+      <button id="btn-save-look"   class="btn-primary" data-kbd="⌘S" title="Save Look (Ctrl+S)">Save Look</button>
+    </div>
+
+    <span class="topbar-divider"></span>
+
+    <!-- Tertiary: settings + help -->
+    <div class="topbar-group">
+      <button id="btn-help"         class="btn-icon" title="Keyboard shortcuts (?)" aria-label="Shortcuts">?</button>
+      <button id="btn-settings"     class="btn-icon" title="Settings (measurements, shortcuts)" aria-label="Settings">⚙</button>
+    </div>
   </div>
 </header>
 
@@ -31,10 +44,27 @@
   <button id="collapse-left"  class="collapse-tab collapse-left"  title="Collapse left panel"  aria-label="Toggle left panel">‹</button>
   <button id="collapse-right" class="collapse-tab collapse-right" title="Collapse right panel" aria-label="Toggle right panel">›</button>
 
+  <!-- Canva-style left icon rail.  Click an icon to swap which sub-panel is
+       shown in the sidebar to its right.  Active state lives on the rail. -->
+  <nav class="rail" id="rail" aria-label="Tool sections">
+    <button class="rail-item is-active" data-rail="wardrobe" title="Wardrobe">
+      <span class="rail-icon" aria-hidden="true">▤</span>
+      <span class="rail-label">Wardrobe</span>
+    </button>
+    <button class="rail-item" data-rail="bodies" title="Bodies">
+      <span class="rail-icon" aria-hidden="true">◯</span>
+      <span class="rail-label">Bodies</span>
+    </button>
+    <button class="rail-item" data-rail="looks" title="Saved looks">
+      <span class="rail-icon" aria-hidden="true">▣</span>
+      <span class="rail-label">Looks</span>
+    </button>
+  </nav>
+
   <aside class="sidebar" id="sidebar-left">
 
     <!-- Wardrobe — drag onto canvas -->
-    <section class="panel">
+    <section class="panel" data-panel="wardrobe">
       <header class="panel-head">
         <h2>Wardrobe</h2>
         <button class="panel-add" data-target="clothes" title="Upload a clothing item">+</button>
@@ -79,19 +109,28 @@
         </div>
       </div>
 
-      <p class="panel-sub">Drag a thumbnail onto the canvas to add it.</p>
       <div id="clothes-grid" class="thumb-grid"></div>
-      <p id="clothes-empty" class="hint hidden">No clothes saved yet — paste a URL above or click +.</p>
+      <p id="clothes-empty" class="empty-state hidden">No clothing yet</p>
+    </section>
+
+    <!-- Bodies — body-image picker, mirrors the rail's "Bodies" tab. -->
+    <section class="panel" data-panel="bodies">
+      <header class="panel-head">
+        <h2>Bodies</h2>
+        <button class="panel-add" data-target="body" title="Upload a body image">+</button>
+      </header>
+      <div id="bodies-grid" class="thumb-grid"></div>
+      <p id="bodies-empty" class="empty-state hidden">No body uploaded</p>
     </section>
 
     <!-- Saved looks -->
-    <section class="panel">
+    <section class="panel" data-panel="looks">
       <header class="panel-head">
         <h2>Saved Looks</h2>
         <button class="panel-add" id="btn-compare-looks" title="Compare 2-4 looks side by side">⊞</button>
       </header>
       <div id="looks-grid" class="thumb-grid"></div>
-      <p id="looks-empty" class="hint hidden">Snapshots will appear here when you click <strong>Save Look</strong>.</p>
+      <p id="looks-empty" class="empty-state hidden">No saved looks</p>
     </section>
 
   </aside>
@@ -117,10 +156,7 @@
 
       <!-- Live colour palette extracted from currently visible layers -->
       <div id="palette-strip" class="palette-strip"></div>
-      <p id="canvas-empty" class="canvas-empty">
-        Pick a body image on the left, or click + to upload one.<br>
-        Then drag clothes onto this canvas.
-      </p>
+      <p id="canvas-empty" class="canvas-empty">drag clothing here</p>
       <!-- Pan/zoom HUD -->
       <div class="canvas-hud">
         <button id="canvas-zoom-out"   title="Zoom out">−</button>
@@ -128,12 +164,16 @@
         <button id="canvas-zoom-in"    title="Zoom in">+</button>
       </div>
     </div>
-    <div class="stage-bottom">
-      <p class="stage-hint">
-        Drag empty canvas to <strong>pan</strong> · Wheel on empty canvas to <strong>zoom</strong> ·
-        Click a layer to select · Wheel on a layer to scale · <kbd>Shift</kbd>+wheel to rotate
-      </p>
-      <span id="outfit-cost" class="outfit-cost hidden"></span>
+    <div class="status-bar" id="status-bar">
+      <span class="status-cell" id="status-zoom"     title="Click to reset zoom + pan">100%</span>
+      <span class="status-sep"></span>
+      <span class="status-cell" id="status-layers">0 layers</span>
+      <span class="status-sep"></span>
+      <span class="status-cell" id="status-selected" title="Selected layer">—</span>
+      <span class="status-spacer"></span>
+      <span class="status-cell" id="outfit-cost"></span>
+      <span class="status-sep"></span>
+      <span class="status-cell status-help" id="status-help" title="Show keyboard shortcuts">? shortcuts</span>
     </div>
   </section>
 
@@ -145,18 +185,8 @@
        (those are reserved for clothing layers). -->
   <aside class="rightbar" id="sidebar-right">
 
-    <section class="panel">
-      <header class="panel-head">
-        <h2>Body</h2>
-        <button class="panel-add" data-target="body" title="Upload a body image">+</button>
-      </header>
-      <div id="bodies-grid" class="thumb-grid"></div>
-      <p id="bodies-empty" class="hint hidden">Upload a front-facing photo, or use the silhouette placeholder.</p>
-    </section>
-
     <section class="panel body-controls">
-      <header class="panel-head"><h2>Size &amp; Position</h2></header>
-      <p class="panel-sub">Drag the body on the canvas to move it. Sliders control everything else.</p>
+      <header class="panel-head"><h2>Properties</h2></header>
 
       <label class="body-ctrl">
         <span>Scale</span>
@@ -180,11 +210,11 @@
         </div>
       </label>
 
-      <button id="body-reset" class="btn-ghost btn-small">Reset to centre</button>
+      <button id="body-reset" class="btn-ghost btn-small">Reset</button>
 
       <div class="body-actions">
         <button id="body-bg-btn"  class="btn-ghost btn-small" title="Remove background (Nano Banana 2)">Remove BG</button>
-        <button id="body-ai-btn"  class="btn-ghost btn-small" title="AI edit body">AI edit ✨</button>
+        <button id="body-ai-btn"  class="btn-ghost btn-small" title="AI edit body (Nano Banana 2)">AI Edit ✨</button>
       </div>
     </section>
 
@@ -260,9 +290,13 @@
         <div class="settings-grid">
           <label>Image model
             <select id="setting-image-model"></select>
+            <input id="setting-image-model-custom" type="text" class="settings-custom"
+                   placeholder="Or paste custom model id, e.g. google/gemini-2.5-flash-image">
           </label>
           <label>Vision model
             <select id="setting-vision-model"></select>
+            <input id="setting-vision-model-custom" type="text" class="settings-custom"
+                   placeholder="Or paste custom model id, e.g. anthropic/claude-3.5-sonnet">
           </label>
           <label>Candidates per click
             <select id="setting-n-candidates">
@@ -282,6 +316,12 @@
             </select>
           </label>
         </div>
+        <p class="settings-hint">
+          Custom IDs override the dropdown when filled. Browse the full
+          catalogue at
+          <a href="https://openrouter.ai/models" target="_blank" rel="noopener">openrouter.ai/models</a>.
+          Cost estimates fall back to a flat upper-bound when we don't recognise the id.
+        </p>
         <p id="setting-model-cost" class="settings-hint settings-cost"></p>
       </section>
 
