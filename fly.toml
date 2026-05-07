@@ -7,7 +7,7 @@
 # fine; the AI calls are network-bound.  Bump memory if you start storing
 # many large generated images per user.
 
-app           = "clothes-weight"           # rename via `fly apps rename` if taken
+app           = "styleish"
 primary_region = "lhr"
 
 [build]

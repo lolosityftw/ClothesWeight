@@ -56,10 +56,27 @@ To fully wipe a user's data: `fly ssh console -C 'rm -rf /data/builder/<uid>'`.
 
 ## Updates
 
+### Option A — manual
+
 ```bash
 git push                               # to your fork
 fly deploy                             # rebuilds + rolls the VM
 ```
+
+### Option B — auto-deploy on every `git push`
+
+This repo ships with `.github/workflows/deploy.yml`. One-time setup:
+
+```bash
+fly tokens create deploy -x 999999h    # prints a "FlyV1 ..." token
+```
+
+Then on GitHub: Settings → Secrets and variables → Actions → **New repository
+secret** → name `FLY_API_TOKEN`, value = the token. Push to `main` and the
+Actions tab will show the deploy log.
+
+You can also trigger a deploy manually from the Actions tab via the
+"Run workflow" button (no push required).
 
 Volume data persists across deploys and restarts. Only `fly volumes destroy
 builder_data` permanently wipes it.

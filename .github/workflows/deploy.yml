@@ -1,0 +1,35 @@
+# Auto-deploy to Fly.io on every push to main.
+#
+# One-time setup:
+#   1. Create a Fly deploy token:    fly tokens create deploy -x 999999h
+#   2. Copy the printed token (starts with "FlyV1 ...").
+#   3. In GitHub: Settings → Secrets and variables → Actions → New repository
+#      secret → Name: FLY_API_TOKEN, Value: paste the token.
+#   4. Commit + push this file. Subsequent pushes to main will deploy.
+#
+# Logs appear in the Actions tab of the repo.  Manual re-run is one click.
+
+name: Fly Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # adds a "Run workflow" button in the Actions UI
+
+# Cancel an in-flight deploy when a newer commit lands — no point shipping
+# a stale build behind the latest one.
+concurrency:
+  group: fly-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy to Fly.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
