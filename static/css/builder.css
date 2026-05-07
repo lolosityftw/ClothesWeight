@@ -6,39 +6,42 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Neutral greys — no blue/purple cast.  Photoshop / Figma / Linear
-     palette: pure tonal range, lets clothing colours pop without the
-     UI fighting them. */
-  --bg:        #0a0a0a;
-  --bg2:       #141414;
-  --bg3:       #1c1c1c;
-  --bg4:       #262626;
-  --border:    #2a2a2a;
-  --border-h:  #3a3a3a;
-  --text:      #ededed;
-  --text-mid:  #a0a0a0;
-  --text-dim:  #6a6a6a;
-  /* Single muted accent — a quiet desaturated blue.  Used for selection,
-     focus rings, primary action.  No second accent, no gradient. */
-  --accent:    #5b8dee;
-  --accent-h:  #7aa3f0;
-  --accent-2:  #5b8dee;        /* legacy var — same as accent now */
-  --accent-bg: rgba(91, 141, 238, .12);
-  --accent-glow: rgba(91, 141, 238, .22);
-  --good:      #4ec27c;
-  --warn:      #e8b04a;
-  --bad:       #d96565;
-  /* Solids replace gradients — keeps the look quiet + professional */
+  /* Darker pastel palette — warm dusty taupe surfaces with a muted
+     dusty-blue accent.  Sits between full light and full dark modes:
+     soft enough to feel pastel, dark enough that bright clothing photos
+     pop against it without the UI competing.  Easy to swap to other
+     pastels (sage, mauve, dusty rose) by editing the bg* tokens. */
+  --bg:        #b8a896;       /* page surround — warm dusty taupe */
+  --bg2:       #c8b8a4;       /* panel surface — slightly lighter taupe */
+  --bg3:       #a89889;       /* inputs, sunken cells */
+  --bg4:       #94867a;       /* hover state on inputs / pills */
+  --border:    #948572;       /* default divider — slightly darker than bg3 */
+  --border-h:  #786958;       /* focused divider */
+  --text:      #261d15;       /* deep warm brown — high contrast on taupe */
+  --text-mid:  #594d40;       /* secondary copy */
+  --text-dim:  #807365;       /* tertiary / placeholder */
+  /* Muted dusty blue — sits comfortably alongside warm taupe without
+     fighting it.  Used for selection rings, focus, primary actions. */
+  --accent:    #5b7591;
+  --accent-h:  #4a6280;
+  --accent-2:  #5b7591;       /* legacy alias */
+  --accent-bg: rgba(91, 117, 145, .15);
+  --accent-glow: rgba(91, 117, 145, .22);
+  --good:      #5e8a52;
+  --warn:      #b08240;
+  --bad:       #a8534a;
   --grad-accent: var(--accent);
   --grad-canvas: none;
-  /* Quieter shadows — file-editor depth, not glassmorphism */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
-  --shadow:    0 4px 12px rgba(0, 0, 0, .35);
-  --shadow-lg: 0 12px 28px rgba(0, 0, 0, .5);
-  /* Tighter corners — 4-6px is the file-editor convention */
+  /* Warm-tinted shadows match the taupe surface */
+  --shadow-sm: 0 1px 2px rgba(40, 25, 15, .10);
+  --shadow:    0 2px 8px rgba(40, 25, 15, .14);
+  --shadow-lg: 0 8px 24px rgba(40, 25, 15, .22);
   --r-sm:      4px;
   --r:         6px;
   --r-lg:      8px;
+  /* Canvas workspace — slightly darker than the page so the artwork
+     stage reads as a distinct surface, Photoshop-style. */
+  --canvas-bg: #968576;
 }
 
 html, body { height: 100%; }
@@ -55,13 +58,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 kbd {
-  background: var(--bg3);
+  background: var(--bg2);
   border: 1px solid var(--border);
+  border-bottom-width: 2px;
   border-radius: 4px;
   padding: 1px 5px;
   font-size: 11px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   color: var(--text);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .03);
 }
 
 /* ── Top bar — tight Photoshop-style menu strip ────────────── */
@@ -96,7 +101,21 @@ kbd {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+}
+/* Visual grouping: each cluster of buttons sits in its own .topbar-group,
+   separated by a thin vertical divider.  Mirrors how Figma / Lightroom
+   organise their top action bar — secondary | primary | utility. */
+.topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
 }
 /* Tighter buttons in the menu strip — file-editor proportions */
 .topbar-actions .btn-primary,
@@ -108,11 +127,6 @@ kbd {
 .topbar-actions .btn-icon {
   width: 30px; height: 30px;
   font-size: 14px;
-}
-/* Subtle vertical divider before the icon group */
-.topbar-actions .btn-icon:first-of-type {
-  margin-left: 6px;
-  border-left-color: var(--border);
 }
 
 .btn-primary, .btn-ghost, .btn-accent {
@@ -174,21 +188,92 @@ kbd {
 /* Grid columns: [left-sidebar] [gutter] [stage] [gutter] [right-sidebar].
    The two 6px gutters carry the resize cursor + drag handle.  Widths are
    set inline by JS (resizable + collapse) so the user's preferences
-   persist across reloads via localStorage. */
+   persist across reloads via localStorage.
+
+   Each item gets an EXPLICIT grid-column so that hiding one (display:none
+   on a collapsed sidebar) doesn't cause the remaining items to shuffle
+   into the wrong tracks — without this the rightbar would steal the 1fr
+   stage column when the left sidebar collapsed. */
 .app {
   flex: 1;
   display: grid;
-  grid-template-columns: 280px 6px 1fr 6px 240px;
+  grid-template-columns: 56px 280px 6px 1fr 6px 240px;
   overflow: hidden;
   position: relative;
 }
-.app.collapsed-left  { grid-template-columns: 0      6px 1fr 6px 240px; }
-.app.collapsed-right { grid-template-columns: 280px  6px 1fr 6px 0; }
-.app.collapsed-left.collapsed-right { grid-template-columns: 0 6px 1fr 6px 0; }
+#rail          { grid-column: 1 / 2; }
+#sidebar-left  { grid-column: 2 / 3; }
+#gutter-left   { grid-column: 3 / 4; }
+.stage         { grid-column: 4 / 5; }
+#gutter-right  { grid-column: 5 / 6; }
+#sidebar-right { grid-column: 6 / 7; }
+
+.app.collapsed-left  { grid-template-columns: 56px 0      6px 1fr 6px 240px; }
+.app.collapsed-right { grid-template-columns: 56px 280px  6px 1fr 6px 0; }
+.app.collapsed-left.collapsed-right { grid-template-columns: 56px 0 6px 1fr 6px 0; }
 .app.collapsed-left  .sidebar  { display: none; }
 .app.collapsed-right .rightbar { display: none; }
 .app.collapsed-left  #gutter-left  { display: none; }
 .app.collapsed-right #gutter-right { display: none; }
+
+/* ── Vertical icon rail (Canva-style) ─────────────────────── */
+.rail {
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 8px 0;
+  gap: 4px;
+  overflow-y: auto;
+}
+.rail-item {
+  background: none;
+  border: none;
+  color: var(--text-mid);
+  cursor: pointer;
+  padding: 8px 4px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 4px;
+  font: inherit;
+  position: relative;
+  border-radius: var(--r-sm);
+  margin: 0 6px;
+  transition: background .12s, color .12s;
+}
+.rail-item:hover {
+  background: var(--bg3);
+  color: var(--text);
+}
+.rail-item.is-active {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.rail-item.is-active::before {
+  /* Left accent bar — Canva uses a thin coloured indicator on the active
+     item.  Sits on the rail's inner edge. */
+  content: '';
+  position: absolute;
+  left: -6px; top: 8px; bottom: 8px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.rail-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+.rail-label {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Panel switcher: only the panel matching the active rail item shows.
+   `.panel[data-panel]` outranks `.panel { display: flex }` declared later
+   in the file (one class + one attribute beats one class). */
+.panel[data-panel] { display: none; }
+.panel[data-panel].is-visible { display: flex; }
 
 /* Drag-to-resize gutter — full-height vertical bar with a visible
    handle line on hover.  Cursor is ew-resize so it reads as draggable. */
@@ -235,10 +320,12 @@ kbd {
   transition: background .15s, color .15s, transform .15s;
 }
 .collapse-tab:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-.collapse-left  { left:  286px; border-radius: 0 6px 6px 0; }
+/* Inline `left`/`right` set by JS (applyPanelLayout) wins over these — keep
+   the rules so the buttons render before the JS hooks in. */
+.collapse-left  { left:  342px; border-radius: 0 6px 6px 0; } /* 56 (rail) + 280 + 6 */
 .collapse-right { right: 246px; border-radius: 6px 0 0 6px; }
-.app.collapsed-left  .collapse-left  { left:  6px; transform: rotate(180deg); }
-.app.collapsed-right .collapse-right { right: 6px; transform: rotate(180deg); }
+.app.collapsed-left  .collapse-left  { transform: rotate(180deg); }
+.app.collapsed-right .collapse-right { transform: rotate(180deg); }
 
 /* Visible keyboard hint on action buttons (e.g. Save Look ⌘S) */
 [data-kbd]::after {
@@ -247,13 +334,13 @@ kbd {
   align-items: center;
   margin-left: 8px;
   padding: 1px 6px;
-  background: rgba(255, 255, 255, .12);
+  background: rgba(255, 255, 255, .25);
   border-radius: 4px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .03em;
-  color: rgba(255, 255, 255, .85);
+  color: rgba(255, 255, 255, .9);
 }
 .sidebar, .rightbar {
   background: var(--bg2);
@@ -601,21 +688,23 @@ kbd {
 .canvas {
   position: relative;
   flex: 1;
-  background: #0e0e0e;
+  background: var(--canvas-bg);
   border: 1px solid var(--border);
   border-radius: var(--r);
   overflow: hidden;
   user-select: none;
   touch-action: none;
   cursor: grab;
+  box-shadow: inset 0 1px 0 rgba(0, 0, 0, .04);
 }
 .canvas::before {
-  /* Faint grid so empty canvas reads as a workspace, not a void */
+  /* Faint workspace grid — slightly darker than the surface so it reads
+     as graph paper / measurement reference, not noise. */
   content: '';
   position: absolute; inset: 0;
   background-image:
-    linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
+    linear-gradient(rgba(0,0,0,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(circle at center, #000 40%, transparent 80%);
   pointer-events: none;
@@ -640,12 +729,14 @@ kbd {
   bottom: 10px; right: 10px;
   z-index: 60;
   display: flex; align-items: center; gap: 4px;
-  background: rgba(13, 13, 15, .75);
+  background: rgba(255, 255, 255, .92);
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 3px;
   font-size: 11px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+  backdrop-filter: blur(6px);
+  box-shadow: var(--shadow-sm);
 }
 .canvas-hud button {
   background: none; border: none;
@@ -875,14 +966,15 @@ kbd {
   top: 12px; right: 12px;
   width: 180px;
   max-height: 50%;
-  background: rgba(13, 13, 15, .85);
+  background: rgba(255, 255, 255, .94);
   border: 1px solid var(--border);
   border-radius: var(--r);
   display: flex; flex-direction: column;
   z-index: 60;
   font-size: 11px;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(6px);
   overflow: hidden;
+  box-shadow: var(--shadow);
 }
 .layers-panel.empty { display: none; }
 .layers-head {
@@ -1009,7 +1101,7 @@ kbd {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(13, 13, 15, .85);
+  background: rgba(255, 255, 255, .92);
   color: var(--accent);
   font-size: 10px; font-weight: 700;
   letter-spacing: .06em;
