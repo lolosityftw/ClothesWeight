@@ -1,0 +1,42 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build/transient
+flask_test.log
+*.log
+
+# User-uploaded data — every visitor gets their own dir under here at runtime,
+# nothing here belongs in source control.
+static/uploads/
+
+# Claude Code worktree state
+.claude/
+
+# Local fly state
+.fly/
+
+# Stray OneDrive sync artefact (not part of the project)
+OneDrive/
+
+# Legacy IDM-VTON sidecar service — pre-builder experiment, kept on disk
+# for reference but not part of the deployed app.
+vton_service.py

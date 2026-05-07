@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 500"
+     preserveAspectRatio="xMidYMid meet"
+     aria-label="Body silhouette placeholder">
+  <!-- Soft fill so this reads as a placeholder, not a "real" body image.
+       Slightly translucent so any backdrop colour bleeds through subtly. -->
+  <g fill="#888" fill-opacity="0.6"
+     stroke="#aaa" stroke-width="1.4"
+     stroke-linejoin="round" stroke-linecap="round">
+
+    <!-- Head -->
+    <ellipse cx="100" cy="58" rx="34" ry="40"/>
+
+    <!-- Neck + shoulders + torso (single closed path) -->
+    <path d="M88 92 L88 108 L52 118 L42 200 L62 290 L138 290 L158 200 L148 118 L112 108 L112 92 Z"/>
+
+    <!-- Left arm -->
+    <path d="M52 118 L26 252 L42 268 L62 195 Z"/>
+    <!-- Right arm -->
+    <path d="M148 118 L174 252 L158 268 L138 195 Z"/>
+
+    <!-- Hands -->
+    <circle cx="34" cy="270" r="11"/>
+    <circle cx="166" cy="270" r="11"/>
+
+    <!-- Left leg -->
+    <path d="M64 290 L70 478 L93 478 L98 295 Z"/>
+    <!-- Right leg -->
+    <path d="M136 290 L130 478 L107 478 L102 295 Z"/>
+
+    <!-- Feet -->
+    <ellipse cx="80" cy="486" rx="14" ry="6"/>
+    <ellipse cx="120" cy="486" rx="14" ry="6"/>
+  </g>
+</svg>

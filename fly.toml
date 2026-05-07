@@ -1,0 +1,47 @@
+# Fly.io app config — generated for Style Builder.
+# Run `fly launch --copy-config --no-deploy` once to create the app on Fly,
+# then `fly deploy` for every release after that.
+#
+# Free-tier sizing: 1 shared-CPU 256-MB VM in lhr (London).  That's plenty
+# for low traffic — gunicorn with 4 threads handles a few concurrent users
+# fine; the AI calls are network-bound.  Bump memory if you start storing
+# many large generated images per user.
+
+app           = "clothes-weight"           # rename via `fly apps rename` if taken
+primary_region = "lhr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT                  = "8080"
+  BUILDER_DIR           = "/data/builder"
+  FLASK_SECURE_COOKIES  = "1"
+
+# Persistent volume for user uploads.  Created once with
+#   fly volumes create builder_data --region lhr --size 3
+# and survives deploys + restarts.  Free tier includes 3 GB; this fits
+# thousands of clothing PNGs and AI try-on images.
+[mounts]
+  source      = "builder_data"
+  destination = "/data"
+
+[http_service]
+  internal_port       = 8080
+  force_https         = true
+  # Keep the machine warm so first-request cold-starts don't hit the user.
+  # (auto_stop_machines = "off" + min_machines_running = 1 = no scale-to-zero.)
+  auto_stop_machines  = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period  = "10s"
+    interval      = "30s"
+    method        = "get"
+    timeout       = "5s"
+    path          = "/api/health/openrouter"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

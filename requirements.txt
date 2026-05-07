@@ -1,0 +1,14 @@
+flask>=3.0
+requests>=2.31
+beautifulsoup4>=4.12
+python-dotenv>=1.0
+openai>=1.0
+watchdog>=3.0   # cleaner dev-reload on Windows (avoids WinError 10038 on stat reloader)
+
+# Image post-processing — used to turn the white BG that Nano Banana returns
+# into actual transparency so cut-outs blend with the dark UI background.
+Pillow>=10.0
+
+# Production WSGI server (used by the Fly.io Dockerfile).  In dev `flask run`
+# is still fine — gunicorn is only invoked from CMD in the container.
+gunicorn>=21.0

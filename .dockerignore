@@ -1,0 +1,26 @@
+# Keep the image lean — exclude anything that isn't runtime code.
+.git
+.github
+.venv
+.idea
+.vscode
+.pytest_cache
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.DS_Store
+
+# Local dev artefacts
+.env
+*.log
+
+# Local uploaded data — production starts with an empty volume
+static/uploads/builder/
+
+# Worktree noise
+.claude/
+
+# Docs & dev-only files
+*.md
+DEPLOY.md

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Style Builder</title>
+  <link rel="stylesheet" href="/static/css/builder.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">SB</span>
+    <span class="brand-name">Style Builder</span>
+  </div>
+  <p class="brand-tag">Drag clothes onto your body image to see how the colours come together.</p>
+  <div class="topbar-actions">
+    <button id="btn-surprise"     class="btn-ghost" title="Pick a harmonious top + bottom from your wardrobe">Surprise Me 🎲</button>
+    <button id="btn-clear-canvas" class="btn-ghost" title="Remove all layers from the canvas">Clear</button>
+    <button id="btn-style-me"    class="btn-accent" title="Send body + clothing layers to Nano Banana 2 for an AI try-on">Style Me ✨</button>
+    <button id="btn-save-look"   class="btn-primary" data-kbd="⌘S" title="Save Look (Ctrl+S)">Save Look</button>
+    <button id="btn-help"         class="btn-icon" title="Keyboard shortcuts (?)" aria-label="Shortcuts">?</button>
+    <button id="btn-settings"     class="btn-icon" title="Settings (measurements, shortcuts)" aria-label="Settings">⚙</button>
+  </div>
+</header>
+
+<main class="app" id="app">
+
+  <!-- Collapse handles — click to slide a sidebar away.  When a sidebar is
+       collapsed, the .app grid template becomes a 0-width column for it. -->
+  <button id="collapse-left"  class="collapse-tab collapse-left"  title="Collapse left panel"  aria-label="Toggle left panel">‹</button>
+  <button id="collapse-right" class="collapse-tab collapse-right" title="Collapse right panel" aria-label="Toggle right panel">›</button>
+
+  <aside class="sidebar" id="sidebar-left">
+
+    <!-- Wardrobe — drag onto canvas -->
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Wardrobe</h2>
+        <button class="panel-add" data-target="clothes" title="Upload a clothing item">+</button>
+      </header>
+
+      <!-- Fetch-from-URL: paste a product URL, pick the best image, save -->
+      <div class="url-fetch-row">
+        <input id="clothes-url" type="url" class="url-input"
+               placeholder="Paste product URL (Uniqlo, ASOS, M&S…)">
+        <button id="clothes-fetch-btn" class="btn-primary btn-small">Fetch</button>
+      </div>
+      <p id="clothes-fetch-status" class="status-msg"></p>
+
+      <!-- Wardrobe search + type-chip filter + palette swatch -->
+      <div class="wardrobe-filter">
+        <input id="clothes-search" type="search" class="url-input" placeholder="Search wardrobe…">
+        <div id="clothes-chips" class="chip-row">
+          <button class="chip selected" data-type="all">All</button>
+          <button class="chip" data-type="top">Top</button>
+          <button class="chip" data-type="bottom">Bottom</button>
+          <button class="chip" data-type="jacket">Jacket</button>
+          <button class="chip" data-type="shoes">Shoes</button>
+          <button class="chip" data-type="accessory">Accessory</button>
+        </div>
+        <!-- Palette filter: pick a hex, sort wardrobe by colour distance -->
+        <div class="palette-filter">
+          <label class="palette-filter-label">
+            <input id="clothes-color-input" type="color" value="#7c8cff">
+            <span>Sort by colour</span>
+          </label>
+          <button class="chip" id="clothes-color-clear" title="Clear colour sort">✕</button>
+        </div>
+      </div>
+
+      <!-- Image picker — appears after a successful fetch -->
+      <div id="clothes-picker" class="clothes-picker hidden">
+        <p class="picker-title"></p>
+        <div class="picker-meta"></div>
+        <div class="picker-grid"></div>
+        <div class="picker-actions">
+          <button class="btn-ghost picker-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <p class="panel-sub">Drag a thumbnail onto the canvas to add it.</p>
+      <div id="clothes-grid" class="thumb-grid"></div>
+      <p id="clothes-empty" class="hint hidden">No clothes saved yet — paste a URL above or click +.</p>
+    </section>
+
+    <!-- Saved looks -->
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Saved Looks</h2>
+        <button class="panel-add" id="btn-compare-looks" title="Compare 2-4 looks side by side">⊞</button>
+      </header>
+      <div id="looks-grid" class="thumb-grid"></div>
+      <p id="looks-empty" class="hint hidden">Snapshots will appear here when you click <strong>Save Look</strong>.</p>
+    </section>
+
+  </aside>
+
+  <!-- Drag-to-resize gutter between left sidebar and canvas -->
+  <div id="gutter-left" class="gutter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize left panel"></div>
+
+  <!-- The canvas where everything composes -->
+  <section class="stage">
+    <div id="canvas" class="canvas">
+      <!-- Pan/zoom viewport: transform is applied here, layers are inside.
+           Anything outside (#canvas-empty, the placeholder caption) stays
+           static so it never moves with the user's view. -->
+      <div id="canvas-content" class="canvas-content">
+        <div id="snap-guide" class="snap-guide hidden"></div>
+      </div>
+
+      <!-- Floating layers panel (right edge of canvas) -->
+      <aside id="layers-panel" class="layers-panel">
+        <header class="layers-head">Layers</header>
+        <ul id="layers-list" class="layers-list"></ul>
+      </aside>
+
+      <!-- Live colour palette extracted from currently visible layers -->
+      <div id="palette-strip" class="palette-strip"></div>
+      <p id="canvas-empty" class="canvas-empty">
+        Pick a body image on the left, or click + to upload one.<br>
+        Then drag clothes onto this canvas.
+      </p>
+      <!-- Pan/zoom HUD -->
+      <div class="canvas-hud">
+        <button id="canvas-zoom-out"   title="Zoom out">−</button>
+        <button id="canvas-zoom-reset" title="Reset zoom + pan"><span id="canvas-zoom-pct">100%</span></button>
+        <button id="canvas-zoom-in"    title="Zoom in">+</button>
+      </div>
+    </div>
+    <div class="stage-bottom">
+      <p class="stage-hint">
+        Drag empty canvas to <strong>pan</strong> · Wheel on empty canvas to <strong>zoom</strong> ·
+        Click a layer to select · Wheel on a layer to scale · <kbd>Shift</kbd>+wheel to rotate
+      </p>
+      <span id="outfit-cost" class="outfit-cost hidden"></span>
+    </div>
+  </section>
+
+  <!-- Drag-to-resize gutter between canvas and right sidebar -->
+  <div id="gutter-right" class="gutter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize right panel"></div>
+
+  <!-- Right sidebar: body uploads + sliders for the body's transform.
+       Body is controlled via sliders here, not on-image handles
+       (those are reserved for clothing layers). -->
+  <aside class="rightbar" id="sidebar-right">
+
+    <section class="panel">
+      <header class="panel-head">
+        <h2>Body</h2>
+        <button class="panel-add" data-target="body" title="Upload a body image">+</button>
+      </header>
+      <div id="bodies-grid" class="thumb-grid"></div>
+      <p id="bodies-empty" class="hint hidden">Upload a front-facing photo, or use the silhouette placeholder.</p>
+    </section>
+
+    <section class="panel body-controls">
+      <header class="panel-head"><h2>Size &amp; Position</h2></header>
+      <p class="panel-sub">Drag the body on the canvas to move it. Sliders control everything else.</p>
+
+      <label class="body-ctrl">
+        <span>Scale</span>
+        <div class="body-ctrl-row">
+          <input id="body-scale"     type="range"  min="0.05" max="5"   step="0.01">
+          <input id="body-scale-num" type="number" min="0.05" max="5"   step="0.01">
+        </div>
+      </label>
+      <label class="body-ctrl">
+        <span>Rotate</span>
+        <div class="body-ctrl-row">
+          <input id="body-rotate"     type="range"  min="-180" max="180" step="1">
+          <input id="body-rotate-num" type="number" min="-180" max="180" step="1">
+        </div>
+      </label>
+      <label class="body-ctrl">
+        <span>Opacity</span>
+        <div class="body-ctrl-row">
+          <input id="body-opacity"     type="range"  min="0.1" max="1"  step="0.01">
+          <input id="body-opacity-num" type="number" min="0.1" max="1"  step="0.01">
+        </div>
+      </label>
+
+      <button id="body-reset" class="btn-ghost btn-small">Reset to centre</button>
+
+      <div class="body-actions">
+        <button id="body-bg-btn"  class="btn-ghost btn-small" title="Remove background (Nano Banana 2)">Remove BG</button>
+        <button id="body-ai-btn"  class="btn-ghost btn-small" title="AI edit body">AI edit ✨</button>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- Selection handles for the currently-selected layer (on-image controls).
+       Positioned absolutely inside the canvas; updated whenever the
+       selection or the layer's transform changes. -->
+  <div id="layer-overlay" class="layer-overlay hidden" aria-hidden="true">
+    <div class="handle handle-rotate" data-handle="rotate" title="Drag to rotate"></div>
+    <div class="handle handle-corner handle-tl" data-handle="scale" title="Drag to scale"></div>
+    <div class="handle handle-corner handle-tr" data-handle="scale" title="Drag to scale"></div>
+    <div class="handle handle-corner handle-bl" data-handle="scale" title="Drag to scale"></div>
+    <div class="handle handle-corner handle-br" data-handle="scale" title="Drag to scale"></div>
+    <button class="handle handle-edit"   data-handle="edit"
+            title="AI edit (Spacebar) — describe a change and Nano Banana 2 makes a new wardrobe item">✨</button>
+    <button class="handle handle-delete" data-handle="delete"
+            title="Delete (Delete key)">×</button>
+    <button class="handle handle-back"   data-handle="back"
+            title="Send back">↓</button>
+    <button class="handle handle-fwd"    data-handle="fwd"
+            title="Bring forward">↑</button>
+  </div>
+
+  <!-- Save Look modal — replaces window.prompt() so we can preview the
+       canvas snapshot beside the name field before committing. -->
+  <div id="save-look-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Save Look</h3>
+      <div class="save-look-row">
+        <img id="save-look-preview" class="save-look-preview" alt="">
+        <div class="save-look-fields">
+          <label class="save-look-label">Name
+            <input id="save-look-name" type="text" placeholder="Look name…">
+          </label>
+          <p id="save-look-status" class="status-msg"></p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="save-look-cancel">Cancel</button>
+        <button class="btn-primary" id="save-look-go">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings modal — optional body measurements + keyboard reference.
+       Designed to grow as the single home for any future preferences. -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Settings</h3>
+      <p class="modal-sub">Anything you set here is stored locally on this device.</p>
+
+      <section class="settings-section">
+        <h4>Body measurements <span class="settings-tag">Optional</span></h4>
+        <p class="settings-hint">Fill in what you know — the AI try-on will use these to bias the rendered fit toward your actual body. Skip any field to omit it.</p>
+        <div class="measurement-grid">
+          <label>Height (cm) <input id="m-height" type="number" min="100" max="230" step="1" inputmode="numeric"></label>
+          <label>Weight (kg) <input id="m-weight" type="number" min="30"  max="250" step="1" inputmode="numeric"></label>
+          <label>Chest (cm)  <input id="m-chest"  type="number" min="60"  max="200" step="1" inputmode="numeric"></label>
+          <label>Waist (cm)  <input id="m-waist"  type="number" min="50"  max="200" step="1" inputmode="numeric"></label>
+          <label>Hips (cm)   <input id="m-hips"   type="number" min="60"  max="220" step="1" inputmode="numeric"></label>
+          <label>Neck (cm)   <input id="m-neck"   type="number" min="25"  max="60"  step="1" inputmode="numeric"></label>
+        </div>
+        <div class="settings-row">
+          <button class="btn-ghost btn-small" id="m-clear">Clear all</button>
+          <span id="m-saved" class="status-msg"></span>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h4>AI try-on <span class="settings-tag">Cost-control</span></h4>
+        <p class="settings-hint">Pick which OpenRouter models Style Me uses, and how many variations to generate per click. Cost preview in the Style Me modal updates live.</p>
+        <div class="settings-grid">
+          <label>Image model
+            <select id="setting-image-model"></select>
+          </label>
+          <label>Vision model
+            <select id="setting-vision-model"></select>
+          </label>
+          <label>Candidates per click
+            <select id="setting-n-candidates">
+              <option value="1">1 (cheapest)</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4 (best variety)</option>
+            </select>
+          </label>
+          <label>Default pose
+            <select id="setting-pose">
+              <option value="">Use body image as-is</option>
+              <option value="front">Front</option>
+              <option value="3/4">Three-quarter</option>
+              <option value="side">Side / profile</option>
+              <option value="back">Back</option>
+            </select>
+          </label>
+        </div>
+        <p id="setting-model-cost" class="settings-hint settings-cost"></p>
+      </section>
+
+      <section class="settings-section">
+        <h4>Keyboard shortcuts <span class="settings-tag">Press <kbd>?</kbd> any time</span></h4>
+        <ul class="shortcut-list">
+          <li><kbd>Ctrl</kbd>+<kbd>Z</kbd><span>Undo</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd><span>Redo</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>D</kbd><span>Duplicate selected</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>S</kbd><span>Save Look</span></li>
+          <li><kbd>Delete</kbd><span>Remove selected layer</span></li>
+          <li><kbd>[</kbd> / <kbd>]</kbd><span>Send back / bring forward</span></li>
+          <li><kbd>Esc</kbd><span>Deselect / close modal</span></li>
+          <li><kbd>Space</kbd><span>AI edit selected layer</span></li>
+          <li><kbd>?</kbd><span>Show shortcut overlay</span></li>
+        </ul>
+      </section>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="settings-close">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard shortcut overlay (press ?) -->
+  <div id="shortcuts-overlay" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Shortcuts</h3>
+      <ul class="shortcut-list">
+        <li><kbd>Ctrl</kbd>+<kbd>Z</kbd><span>Undo</span></li>
+        <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd><span>Redo</span></li>
+        <li><kbd>Ctrl</kbd>+<kbd>D</kbd><span>Duplicate selected</span></li>
+        <li><kbd>Ctrl</kbd>+<kbd>S</kbd><span>Save Look</span></li>
+        <li><kbd>Delete</kbd><span>Remove selected layer</span></li>
+        <li><kbd>[</kbd> / <kbd>]</kbd><span>Send back / bring forward</span></li>
+        <li><kbd>Esc</kbd><span>Deselect / close modal</span></li>
+        <li><kbd>Space</kbd><span>AI edit selected layer</span></li>
+      </ul>
+      <p class="modal-sub">Press <kbd>Esc</kbd> or <kbd>?</kbd> to close.</p>
+    </div>
+  </div>
+
+  <!-- Review Clothing modal — opens BEFORE the wardrobe save when the
+       user clicks an image in the URL-fetch picker.  Lets them tweak
+       everything (name, type, colour, fabric, price) up front instead
+       of saving a junky scraper result and editing it afterwards. -->
+  <div id="review-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <h3>Review &amp; Save</h3>
+      <p class="modal-sub">Confirm the details, fix anything the scraper got wrong, then save to your wardrobe.</p>
+      <div class="item-modal-body">
+        <div class="item-preview">
+          <img id="review-preview-img" alt="">
+          <div class="item-swatch-row">
+            <span id="review-swatch" class="item-swatch"></span>
+            <span id="review-hex" class="item-hex"></span>
+          </div>
+          <a id="review-source" class="btn-ghost btn-small hidden" target="_blank" rel="noopener">Original page ↗</a>
+        </div>
+        <div class="item-fields">
+          <label>Name <input id="review-name" type="text"></label>
+          <label>Type
+            <select id="review-type">
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="jacket">Jacket</option>
+              <option value="shoes">Shoes</option>
+              <option value="accessory">Accessory</option>
+            </select>
+          </label>
+          <label>Colour <input id="review-color" type="text" placeholder="navy, lemon yellow…"></label>
+          <label>Hex <input id="review-color-hex" type="text" placeholder="#RRGGBB"></label>
+          <label>Fabric <input id="review-fabric" type="text"></label>
+          <label>Price <input id="review-price" type="text"></label>
+          <label>Retailer <input id="review-retailer" type="text"></label>
+          <label class="full">Description <textarea id="review-description" rows="3"></textarea></label>
+        </div>
+      </div>
+      <p id="review-status" class="status-msg"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost"   id="review-cancel">Cancel</button>
+        <button class="btn-primary" id="review-save">Save to wardrobe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Item Details modal — click a wardrobe thumb to open. Edit metadata,
+       view the source URL, see the dominant hex swatch. -->
+  <div id="item-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <h3>Item Details</h3>
+      <div class="item-modal-body">
+        <div class="item-preview">
+          <img id="item-preview-img" alt="">
+          <div class="item-swatch-row">
+            <span id="item-swatch" class="item-swatch" title=""></span>
+            <span id="item-hex" class="item-hex"></span>
+          </div>
+          <a id="item-source" class="btn-ghost btn-small hidden" target="_blank" rel="noopener">Open product page ↗</a>
+        </div>
+        <div class="item-fields">
+          <label>Name <input id="item-name" type="text"></label>
+          <label>Type
+            <select id="item-type">
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+              <option value="jacket">Jacket</option>
+              <option value="shoes">Shoes</option>
+              <option value="accessory">Accessory</option>
+            </select>
+          </label>
+          <label>Colour <input id="item-color" type="text" placeholder="navy, lemon yellow…"></label>
+          <label>Hex <input id="item-color-hex" type="text" placeholder="#RRGGBB"></label>
+          <label>Fabric <input id="item-fabric" type="text"></label>
+          <label>Price <input id="item-price" type="text"></label>
+          <label>Retailer <input id="item-retailer" type="text"></label>
+          <label class="full">Description <textarea id="item-description" rows="3"></textarea></label>
+        </div>
+      </div>
+      <p id="item-status" class="status-msg"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="item-cancel">Cancel</button>
+        <button class="btn-ghost btn-danger" id="item-delete">Delete item</button>
+        <button class="btn-primary" id="item-save">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Looks modal — click the Compare button on the looks panel
+       header to multi-select up to 4 looks and show them side by side. -->
+  <div id="compare-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <h3>Compare Looks</h3>
+      <p class="modal-sub">Pick up to 4 looks to view side by side.</p>
+      <div id="compare-picker" class="compare-picker"></div>
+      <div id="compare-grid" class="compare-grid"></div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="compare-close">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- View Look modal — click any saved look thumb to open it full size,
+       then choose to load its layers onto the canvas or just close. -->
+  <div id="view-look-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <header class="view-look-head">
+        <h3 id="view-look-name">Saved Look</h3>
+        <span id="view-look-badge" class="view-look-badge hidden">AI</span>
+      </header>
+      <div class="view-look-frame">
+        <img id="view-look-img" class="view-look-img" alt="">
+      </div>
+      <details id="view-look-prompt-wrap" class="styleme-prompt hidden">
+        <summary>Prompt used to generate this look</summary>
+        <pre id="view-look-prompt-text"></pre>
+      </details>
+      <p id="view-look-status" class="status-msg"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="view-look-cancel">Close</button>
+        <a    class="btn-ghost" id="view-look-open"   target="_blank" rel="noopener">Open full size ↗</a>
+        <button class="btn-primary" id="view-look-load">Load layers on canvas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Style Me result modal -->
+  <div id="styleme-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <h3>Style Me · Nano Banana 2</h3>
+      <p class="modal-sub">Sending your body image and every active clothing layer to the AI to compose a styled try-on.</p>
+      <div class="styleme-body">
+        <div class="styleme-inputs">
+          <p class="styleme-label">Inputs</p>
+          <div id="styleme-inputs-grid" class="styleme-grid"></div>
+        </div>
+        <div class="styleme-result">
+          <div class="styleme-result-head">
+            <p class="styleme-label">Result</p>
+            <div class="styleme-controls">
+              <label>Pose
+                <select id="styleme-pose">
+                  <option value="">As-is</option>
+                  <option value="front">Front</option>
+                  <option value="3/4">3/4</option>
+                  <option value="side">Side</option>
+                  <option value="back">Back</option>
+                </select>
+              </label>
+              <label>N
+                <select id="styleme-n">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div id="styleme-result-frame" class="styleme-frame">
+            <div id="styleme-spinner" class="styleme-spinner hidden"></div>
+            <img id="styleme-result-img" class="styleme-img hidden" alt="">
+            <div id="styleme-grid" class="styleme-grid-result hidden"></div>
+            <p id="styleme-empty" class="styleme-empty">Click <strong>Generate</strong> to start.</p>
+          </div>
+          <!-- Refine on the active result (1-image edit, no vision pass) -->
+          <div id="styleme-refine" class="styleme-refine hidden">
+            <input id="styleme-refine-prompt" type="text"
+                   placeholder="Refine: e.g. brighter shirt colour, change pose to side…">
+            <button class="btn-ghost btn-small" id="styleme-refine-go">Refine ✨</button>
+          </div>
+        </div>
+      </div>
+      <p id="styleme-status" class="status-msg"></p>
+      <p id="styleme-cost" class="styleme-cost"></p>
+      <details id="styleme-prompt-wrap" class="styleme-prompt hidden">
+        <summary id="styleme-prompt-summary">Show / edit prompt sent to the AI</summary>
+        <textarea id="styleme-prompt-text" rows="8" spellcheck="false"></textarea>
+        <p class="styleme-prompt-hint">Edit the prompt then click <strong>Re-generate</strong> to send your version. Editing skips the per-item vision pass, so it's slightly cheaper.</p>
+      </details>
+      <div class="modal-actions">
+        <button class="btn-ghost"   id="styleme-cancel">Close</button>
+        <button class="btn-ghost hidden" id="styleme-save-look">Save as Look ✨</button>
+        <a    class="btn-ghost hidden" id="styleme-open"   target="_blank" rel="noopener">Open full size ↗</a>
+        <button class="btn-ghost"   id="styleme-preview" title="Build prompt only — no image generation">Preview prompt</button>
+        <button class="btn-primary" id="styleme-go">Generate</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI-edit prompt modal -->
+  <div id="ai-edit-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>AI Edit · Nano Banana 2</h3>
+      <p class="modal-sub" id="ai-edit-sub">Describe how you'd like to change the selected layer. The result is saved as a new wardrobe item.</p>
+      <textarea id="ai-edit-prompt" rows="3"
+                placeholder="e.g. make it deep navy blue with white piping"></textarea>
+      <p id="ai-edit-status" class="status-msg"></p>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="ai-edit-cancel">Cancel</button>
+        <button class="btn-primary" id="ai-edit-go">Generate</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast container — non-blocking notifications, stacks bottom-right -->
+<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<!-- Hidden file input shared by both upload buttons -->
+<input id="hidden-file-input" type="file" accept="image/*" hidden>
+
+<script type="module" src="/static/js/builder.js"></script>
+</body>
+</html>
