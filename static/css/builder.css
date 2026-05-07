@@ -11,37 +11,40 @@
      soft enough to feel pastel, dark enough that bright clothing photos
      pop against it without the UI competing.  Easy to swap to other
      pastels (sage, mauve, dusty rose) by editing the bg* tokens. */
-  --bg:        #b8a896;       /* page surround — warm dusty taupe */
-  --bg2:       #c8b8a4;       /* panel surface — slightly lighter taupe */
-  --bg3:       #a89889;       /* inputs, sunken cells */
-  --bg4:       #94867a;       /* hover state on inputs / pills */
-  --border:    #948572;       /* default divider — slightly darker than bg3 */
-  --border-h:  #786958;       /* focused divider */
-  --text:      #261d15;       /* deep warm brown — high contrast on taupe */
-  --text-mid:  #594d40;       /* secondary copy */
-  --text-dim:  #807365;       /* tertiary / placeholder */
-  /* Muted dusty blue — sits comfortably alongside warm taupe without
-     fighting it.  Used for selection rings, focus, primary actions. */
-  --accent:    #5b7591;
-  --accent-h:  #4a6280;
-  --accent-2:  #5b7591;       /* legacy alias */
-  --accent-bg: rgba(91, 117, 145, .15);
-  --accent-glow: rgba(91, 117, 145, .22);
-  --good:      #5e8a52;
-  --warn:      #b08240;
-  --bad:       #a8534a;
+  /* Dark theme — Linear / VS Code lineage.  Near-black warm-tinted
+     surfaces, slightly brightened dusty blue accent for legibility,
+     pure-grey-no-cast tone curve so clothing colours pop. */
+  --bg:        #15161a;       /* page surround — near-black, slight warm tint */
+  --bg2:       #1c1d21;       /* panel surface */
+  --bg3:       #25262b;       /* inputs, sunken cells */
+  --bg4:       #303137;       /* hover */
+  --border:    #2a2b30;       /* default divider */
+  --border-h:  #4a4b54;       /* focused divider */
+  --text:      #e8e8eb;       /* near-white, slight warmth */
+  --text-mid:  #9c9da5;       /* secondary copy */
+  --text-dim:  #66676e;       /* tertiary / placeholder */
+  /* Muted dusty blue — bumped a touch for legibility on dark */
+  --accent:    #6f93c2;
+  --accent-h:  #87a6d0;
+  --accent-2:  #6f93c2;
+  --accent-bg: rgba(111, 147, 194, .14);
+  --accent-glow: rgba(111, 147, 194, .26);
+  --good:      #5cc782;
+  --warn:      #d99a3a;
+  --bad:       #d96565;
   --grad-accent: var(--accent);
   --grad-canvas: none;
-  /* Warm-tinted shadows match the taupe surface */
-  --shadow-sm: 0 1px 2px rgba(40, 25, 15, .10);
-  --shadow:    0 2px 8px rgba(40, 25, 15, .14);
-  --shadow-lg: 0 8px 24px rgba(40, 25, 15, .22);
+  /* Dark-theme shadows — deeper opacity, no warm tint */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --shadow:    0 4px 12px rgba(0, 0, 0, .4);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, .55);
   --r-sm:      4px;
   --r:         6px;
   --r-lg:      8px;
-  /* Canvas workspace — slightly darker than the page so the artwork
-     stage reads as a distinct surface, Photoshop-style. */
-  --canvas-bg: #968576;
+  /* Canvas workspace — even darker than the page, Photoshop-dark style */
+  --canvas-bg: #0d0d10;
+  /* Faint grid line colour — flips between light/dark themes */
+  --grid-line: rgba(255, 255, 255, .035);
 }
 
 html, body { height: 100%; }
@@ -698,13 +701,13 @@ kbd {
   box-shadow: inset 0 1px 0 rgba(0, 0, 0, .04);
 }
 .canvas::before {
-  /* Faint workspace grid — slightly darker than the surface so it reads
-     as graph paper / measurement reference, not noise. */
+  /* Faint workspace grid — `--grid-line` flips polarity between
+     themes (dark on light bg, light on dark bg). */
   content: '';
   position: absolute; inset: 0;
   background-image:
-    linear-gradient(rgba(0,0,0,.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(circle at center, #000 40%, transparent 80%);
   pointer-events: none;
@@ -729,7 +732,7 @@ kbd {
   bottom: 10px; right: 10px;
   z-index: 60;
   display: flex; align-items: center; gap: 4px;
-  background: rgba(255, 255, 255, .92);
+  background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 3px;
@@ -966,7 +969,7 @@ kbd {
   top: 12px; right: 12px;
   width: 180px;
   max-height: 50%;
-  background: rgba(255, 255, 255, .94);
+  background: var(--bg2);
   border: 1px solid var(--border);
   border-radius: var(--r);
   display: flex; flex-direction: column;
@@ -1101,7 +1104,7 @@ kbd {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(255, 255, 255, .92);
+  background: var(--bg2);
   color: var(--accent);
   font-size: 10px; font-weight: 700;
   letter-spacing: .06em;
@@ -1324,7 +1327,8 @@ kbd {
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.settings-grid select {
+.settings-grid select,
+.settings-custom {
   background: var(--bg3);
   border: 1px solid var(--border);
   color: var(--text);
@@ -1336,7 +1340,14 @@ kbd {
   text-transform: none;
   letter-spacing: 0;
 }
-.settings-grid select:focus { border-color: var(--accent); }
+.settings-grid select:focus,
+.settings-custom:focus { border-color: var(--accent); }
+.settings-custom {
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+}
+.settings-custom::placeholder { color: var(--text-dim); }
 .settings-cost {
   background: var(--bg3);
   border: 1px solid var(--border);
