@@ -6,38 +6,39 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  /* Surfaces — slightly cooler than before, layered to read as glass */
-  --bg:        #0c0d12;
-  --bg2:       #14161e;
-  --bg3:       #1c1f29;
-  --bg4:       #242837;
-  --border:    #262a37;
-  --border-h:  #3a4055;
-  --text:      #f0f1f5;
-  --text-mid:  #a8acbe;
-  --text-dim:  #6a6f82;
-  /* Accent: a more saturated indigo with a violet-leaning hover */
-  --accent:    #7c8cff;
-  --accent-h:  #98a4ff;
-  --accent-2:  #b88dff;
-  --accent-bg: rgba(124, 140, 255, .15);
-  --accent-glow: rgba(124, 140, 255, .35);
-  --good:      #3ed28b;
-  --warn:      #f5b94a;
-  --bad:       #f06262;
-  /* Gradients for buttons + brand mark */
-  --grad-accent: linear-gradient(135deg, #7c8cff 0%, #b88dff 100%);
-  --grad-canvas: radial-gradient(circle at 30% 30%,
-                  rgba(124,140,255,.07), transparent 55%),
-                 radial-gradient(circle at 75% 80%,
-                  rgba(184,141,255,.06), transparent 60%);
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
-  --shadow:    0 6px 20px rgba(0, 0, 0, .35);
-  --shadow-lg: 0 18px 50px rgba(0, 0, 0, .55);
-  --r-sm:      6px;
-  --r:         10px;
-  --r-lg:      14px;
+  /* Neutral greys — no blue/purple cast.  Photoshop / Figma / Linear
+     palette: pure tonal range, lets clothing colours pop without the
+     UI fighting them. */
+  --bg:        #0a0a0a;
+  --bg2:       #141414;
+  --bg3:       #1c1c1c;
+  --bg4:       #262626;
+  --border:    #2a2a2a;
+  --border-h:  #3a3a3a;
+  --text:      #ededed;
+  --text-mid:  #a0a0a0;
+  --text-dim:  #6a6a6a;
+  /* Single muted accent — a quiet desaturated blue.  Used for selection,
+     focus rings, primary action.  No second accent, no gradient. */
+  --accent:    #5b8dee;
+  --accent-h:  #7aa3f0;
+  --accent-2:  #5b8dee;        /* legacy var — same as accent now */
+  --accent-bg: rgba(91, 141, 238, .12);
+  --accent-glow: rgba(91, 141, 238, .22);
+  --good:      #4ec27c;
+  --warn:      #e8b04a;
+  --bad:       #d96565;
+  /* Solids replace gradients — keeps the look quiet + professional */
+  --grad-accent: var(--accent);
+  --grad-canvas: none;
+  /* Quieter shadows — file-editor depth, not glassmorphism */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow:    0 4px 12px rgba(0, 0, 0, .35);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, .5);
+  /* Tighter corners — 4-6px is the file-editor convention */
+  --r-sm:      4px;
+  --r:         6px;
+  --r-lg:      8px;
 }
 
 html, body { height: 100%; }
@@ -63,123 +64,110 @@ kbd {
   color: var(--text);
 }
 
-/* ── Top bar ──────────────────────────────────────────────── */
+/* ── Top bar — tight Photoshop-style menu strip ────────────── */
 .topbar {
-  display: flex; align-items: center; gap: 18px;
-  padding: 12px 24px;
-  background: linear-gradient(180deg,
-              rgba(28, 31, 41, .92) 0%,
-              rgba(20, 22, 30, .92) 100%);
-  backdrop-filter: blur(14px);
+  display: flex; align-items: center; gap: 14px;
+  padding: 8px 16px;
+  background: var(--bg2);
   border-bottom: 1px solid var(--border);
   position: relative;
   flex-shrink: 0;
   z-index: 5;
+  height: 48px;
 }
-.topbar::after {
-  /* Subtle gradient hairline so the topbar 'glows' against the canvas */
-  content: '';
-  position: absolute; left: 0; right: 0; bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg,
-              transparent, var(--accent-glow) 40%, var(--accent-2) 50%,
-              var(--accent-glow) 60%, transparent);
-  opacity: .5;
-  pointer-events: none;
-}
-.brand { display: flex; align-items: center; gap: 12px; }
+/* Quiet hairline under the topbar — solid border, no gradient sparkle */
+.brand { display: flex; align-items: center; gap: 10px; }
 .brand-mark {
-  display: inline-flex; width: 32px; height: 32px;
+  display: inline-flex; width: 26px; height: 26px;
   align-items: center; justify-content: center;
-  background: var(--grad-accent);
-  color: #fff;
-  font-weight: 800; font-size: 12px;
-  border-radius: 9px;
-  box-shadow: 0 4px 14px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.25);
+  background: var(--bg4);
+  border: 1px solid var(--border-h);
+  color: var(--text);
+  font-weight: 700; font-size: 11px;
+  border-radius: 4px;
   letter-spacing: .04em;
 }
 .brand-name {
-  font-weight: 700; font-size: 15px;
+  font-weight: 600; font-size: 14px;
   letter-spacing: -.01em;
-  background: linear-gradient(180deg, #fff, #c9c9d4);
-  -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text);
 }
-.brand-tag  {
-  color: var(--text-dim); font-size: 12px; max-width: 60ch;
-  border-left: 1px solid var(--border);
-  padding-left: 14px;
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+/* Tighter buttons in the menu strip — file-editor proportions */
+.topbar-actions .btn-primary,
+.topbar-actions .btn-ghost,
+.topbar-actions .btn-accent {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+.topbar-actions .btn-icon {
+  width: 30px; height: 30px;
+  font-size: 14px;
+}
+/* Subtle vertical divider before the icon group */
+.topbar-actions .btn-icon:first-of-type {
+  margin-left: 6px;
+  border-left-color: var(--border);
+}
 
 .btn-primary, .btn-ghost, .btn-accent {
   font: inherit;
   cursor: pointer;
   border-radius: var(--r-sm);
-  padding: 8px 16px;
-  font-size: 13px; font-weight: 600;
+  padding: 7px 14px;
+  font-size: 13px; font-weight: 500;
   white-space: nowrap;
-  transition: background .18s, border-color .18s, color .18s, transform .12s, box-shadow .18s;
-  letter-spacing: -.005em;
+  transition: background .12s, border-color .12s, color .12s;
+  letter-spacing: 0;
 }
 .btn-primary {
-  background: var(--accent); border: 1px solid transparent; color: #fff;
-  box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 4px 12px var(--accent-glow);
+  background: var(--accent); border: 1px solid var(--accent); color: #fff;
 }
-.btn-primary:hover {
-  background: var(--accent-h);
-  transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgba(255,255,255,.18) inset, 0 6px 16px var(--accent-glow);
-}
-.btn-primary:active { transform: translateY(0); }
+.btn-primary:hover  { background: var(--accent-h); border-color: var(--accent-h); }
+.btn-primary:active { background: #4a7cd8; }
+.btn-primary:disabled { opacity: .5; cursor: default; }
 
+/* The "accent" button is now visually identical to primary — keeps the
+   class around for backwards-compat but quietly retires the gradient. */
 .btn-accent {
-  background: var(--grad-accent);
-  border: 1px solid transparent;
+  background: var(--accent);
+  border: 1px solid var(--accent);
   color: #fff;
-  font-weight: 700;
-  box-shadow: 0 1px 0 rgba(255,255,255,.2) inset, 0 6px 18px var(--accent-glow);
+  font-weight: 500;
 }
-.btn-accent:hover {
-  filter: brightness(1.08);
-  transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgba(255,255,255,.22) inset, 0 8px 22px var(--accent-glow);
-}
-.btn-accent:active { transform: translateY(0); }
-.btn-accent:disabled {
-  opacity: .55; cursor: default; transform: none;
-  filter: grayscale(.3);
-}
+.btn-accent:hover  { background: var(--accent-h); border-color: var(--accent-h); }
+.btn-accent:active { background: #4a7cd8; }
+.btn-accent:disabled { opacity: .5; cursor: default; }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, .015);
+  background: var(--bg2);
   border: 1px solid var(--border); color: var(--text);
 }
-.btn-ghost:hover  {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-bg);
-}
-.btn-ghost.btn-danger:hover { border-color: var(--bad); color: var(--bad); background: rgba(240,98,98,.08); }
+.btn-ghost:hover  { border-color: var(--border-h); background: var(--bg3); color: var(--text); }
+.btn-ghost.btn-danger:hover { border-color: var(--bad); color: var(--bad); background: rgba(217,101,101,.08); }
 
-/* Compact icon-only buttons (settings gear, etc.) */
+/* Compact icon-only buttons (settings gear, etc.) — quiet, no rotation */
 .btn-icon {
   font: inherit;
   cursor: pointer;
-  background: rgba(255, 255, 255, .015);
+  background: var(--bg2);
   border: 1px solid var(--border);
-  color: var(--text);
-  width: 36px; height: 36px;
+  color: var(--text-mid);
+  width: 30px; height: 30px;
   border-radius: var(--r-sm);
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 16px;
-  transition: background .15s, border-color .15s, color .15s, transform .12s;
+  font-size: 14px;
+  transition: background .12s, border-color .12s, color .12s;
 }
 .btn-icon:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-bg);
-  transform: rotate(20deg);
+  border-color: var(--border-h);
+  background: var(--bg3);
+  color: var(--text);
 }
 
 /* ── App layout ──────────────────────────────────────────── */
@@ -268,7 +256,7 @@ kbd {
   color: rgba(255, 255, 255, .85);
 }
 .sidebar, .rightbar {
-  background: linear-gradient(180deg, var(--bg2) 0%, #11131c 100%);
+  background: var(--bg2);
   overflow-y: auto;
   padding: 16px 14px 28px;
   display: flex; flex-direction: column; gap: 20px;
@@ -328,12 +316,52 @@ kbd {
 .stage {
   display: flex; flex-direction: column;
   align-items: stretch;
-  padding: 18px;
-  gap: 10px;
+  padding: 14px 14px 0;
+  gap: 0;
   background: var(--bg);
   overflow: hidden;
   position: relative;
 }
+
+/* Photoshop-style status bar at the bottom of the stage.  Replaces the
+   old prose hint paragraph with a dense info strip the user can read at
+   a glance. */
+.status-bar {
+  display: flex; align-items: center; gap: 10px;
+  height: 26px;
+  padding: 0 12px;
+  margin-top: 6px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-mid);
+  user-select: none;
+  font-feature-settings: 'tnum';
+  flex-shrink: 0;
+}
+.status-cell {
+  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+  max-width: 30ch;
+}
+.status-cell.status-help {
+  cursor: pointer;
+  color: var(--text-dim);
+}
+.status-cell.status-help:hover { color: var(--accent); }
+#status-zoom { cursor: pointer; }
+#status-zoom:hover { color: var(--accent); }
+#status-selected.has-selection { color: var(--text); }
+#outfit-cost { color: var(--text); }
+#outfit-cost:empty { display: none; }
+.status-sep {
+  width: 1px; height: 14px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.status-spacer { flex: 1; }
 
 /* ── Sidebar panels (Bodies, Wardrobe, Looks) ────────────── */
 .panel { display: flex; flex-direction: column; gap: 8px; }
@@ -341,7 +369,7 @@ kbd {
   display: flex; align-items: center; justify-content: space-between;
 }
 .panel-head h2 {
-  font-size: 11px; font-weight: 800;
+  font-size: 11px; font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .08em;
   color: var(--text-mid);
@@ -385,7 +413,7 @@ kbd {
 }
 .thumb.selected  {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 6px 18px var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .thumb-name {
   display: block;
@@ -553,30 +581,41 @@ kbd {
 }
 .hint.hidden { display: none; }
 
+/* Single-line empty state inside a panel.  Replaces the old prose hint
+   paragraphs ("Drag a thumbnail onto the canvas to add it.") so panels
+   stay quiet until they have content. */
+.empty-state {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-weight: 600;
+  text-align: center;
+  padding: 18px 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-sm);
+}
+.empty-state.hidden { display: none; }
+
 /* ── Canvas ──────────────────────────────────────────────── */
 .canvas {
   position: relative;
   flex: 1;
-  background:
-    var(--grad-canvas),
-    linear-gradient(180deg, #161922 0%, #0f1118 100%);
+  background: #0e0e0e;
   border: 1px solid var(--border);
-  border-radius: var(--r-lg);
+  border-radius: var(--r);
   overflow: hidden;
   user-select: none;
   touch-action: none;
   cursor: grab;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.025),
-    var(--shadow);
 }
 .canvas::before {
   /* Faint grid so empty canvas reads as a workspace, not a void */
   content: '';
   position: absolute; inset: 0;
   background-image:
-    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    linear-gradient(rgba(255,255,255,.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.02) 1px, transparent 1px);
   background-size: 40px 40px;
   mask-image: radial-gradient(circle at center, #000 40%, transparent 80%);
   pointer-events: none;
@@ -621,21 +660,8 @@ kbd {
 .canvas-hud button:hover { background: var(--bg3); color: var(--text); }
 #canvas-zoom-reset { width: auto; padding: 0 9px; font-size: 11px; }
 #canvas-zoom-reset:hover { color: var(--accent); }
-/* Subtle "placeholder body" caption when the silhouette is showing. */
-.canvas.using-placeholder::after {
-  content: 'placeholder body — drag to move · wheel to scale · upload your own on the left';
-  position: absolute;
-  bottom: 12px; left: 50%;
-  transform: translateX(-50%);
-  background: rgba(13, 13, 15, .7);
-  color: var(--text-mid);
-  font-size: 11px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  letter-spacing: .04em;
-  pointer-events: none;
-  z-index: 100;
-}
+/* Quiet placeholder state — no chatty caption.  Empty info lives in the
+   status bar instead, which is consistent with file-editor convention. */
 /* Body layer specifically: subtle outline when selected so it's distinct
    from a clothing-layer outline (lower opacity, dashed). */
 .layer.layer-body.selected {
@@ -650,8 +676,12 @@ kbd {
   display: flex; align-items: center; justify-content: center;
   text-align: center;
   color: var(--text-dim);
-  font-size: 13px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  font-weight: 600;
   pointer-events: none;
+  z-index: 1;
 }
 .canvas-empty.hidden { display: none; }
 .layer {
@@ -765,32 +795,21 @@ kbd {
 }
 .modal.hidden { display: none; }
 .modal-card {
-  background:
-    radial-gradient(circle at top right,
-                    var(--accent-bg), transparent 60%),
-    var(--bg2);
+  background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  padding: 24px 26px;
+  border-radius: var(--r);
+  padding: 22px 24px;
   width: min(540px, 100%);
   display: flex; flex-direction: column; gap: 12px;
   box-shadow: var(--shadow-lg);
   position: relative;
 }
-.modal-card::before {
-  /* Top accent border that picks up the brand gradient */
-  content: '';
-  position: absolute; top: 0; left: 18px; right: 18px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
-  opacity: .8;
-}
 .modal-wide { width: min(900px, 100%); }
 .modal-card h3 {
-  font-size: 14px; font-weight: 800;
+  font-size: 13px; font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .07em;
-  color: var(--accent);
+  letter-spacing: .08em;
+  color: var(--text);
 }
 .modal-sub { font-size: 12px; color: var(--text-mid); line-height: 1.5; }
 .modal-card textarea {
@@ -868,7 +887,7 @@ kbd {
 .layers-panel.empty { display: none; }
 .layers-head {
   padding: 8px 10px;
-  font-size: 10px; font-weight: 800;
+  font-size: 10px; font-weight: 700;
   letter-spacing: .08em; text-transform: uppercase;
   color: var(--text-mid);
   border-bottom: 1px solid var(--border);
@@ -1010,7 +1029,7 @@ kbd {
   align-items: stretch;
 }
 .styleme-label {
-  font-size: 10px; font-weight: 800;
+  font-size: 10px; font-weight: 700;
   letter-spacing: .08em; text-transform: uppercase;
   color: var(--text-mid);
   margin-bottom: 8px;
@@ -1150,7 +1169,7 @@ kbd {
 }
 .settings-section:first-of-type { border-top: 0; padding-top: 0; }
 .settings-section h4 {
-  font-size: 11px; font-weight: 800;
+  font-size: 11px; font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--text-mid);
@@ -1291,7 +1310,7 @@ kbd {
 .styleme-cand .cand-num {
   position: absolute; top: 4px; left: 4px;
   background: rgba(0,0,0,.7); color: #fff;
-  font-size: 10px; font-weight: 800;
+  font-size: 10px; font-weight: 700;
   padding: 1px 6px; border-radius: 999px;
 }
 .styleme-cand .cand-error {
@@ -1317,23 +1336,9 @@ kbd {
 }
 .styleme-refine input:focus { border-color: var(--accent); }
 
-/* Outfit cost badge — bottom-right of stage */
-.stage-bottom {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 16px; flex-wrap: wrap;
-}
-.outfit-cost {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-  padding: 4px 10px;
-  color: var(--text);
-  font-feature-settings: 'tnum';
-}
-.outfit-cost.hidden { display: none; }
-.outfit-cost b { color: var(--accent); font-weight: 700; }
+/* Outfit cost — surfaced inside the bottom status bar now */
+#outfit-cost b { color: var(--accent); font-weight: 700; }
+#outfit-cost.hidden { display: none; }
 
 /* Palette filter */
 .palette-filter {
@@ -1445,7 +1450,7 @@ kbd {
   position: absolute; top: 4px; right: 4px;
   background: var(--accent);
   color: #fff;
-  font-size: 10px; font-weight: 800;
+  font-size: 10px; font-weight: 700;
   width: 18px; height: 18px;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -1549,7 +1554,7 @@ kbd {
   display: flex; align-items: center; gap: 10px;
 }
 .view-look-head h3 {
-  font-size: 14px; font-weight: 800;
+  font-size: 14px; font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .07em;
   color: var(--accent);
@@ -1559,7 +1564,7 @@ kbd {
 .view-look-badge {
   background: var(--grad-accent);
   color: #fff;
-  font-size: 10px; font-weight: 800;
+  font-size: 10px; font-weight: 700;
   letter-spacing: .08em;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1591,7 +1596,7 @@ kbd {
   top: 4px; right: 28px;
   background: var(--grad-accent);
   color: #fff;
-  font-size: 9px; font-weight: 800;
+  font-size: 9px; font-weight: 700;
   padding: 2px 6px;
   border-radius: 999px;
   letter-spacing: .06em;
